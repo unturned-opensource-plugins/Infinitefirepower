@@ -3,9 +3,9 @@ using Rocket.API;
 
 namespace Emqo.infinitefirepower
 {
-    public class infinitefirepowerConfiguration : IRocketPluginConfiguration
+    public class InfinitefirepowerConfiguration : IRocketPluginConfiguration
     {
-        public infinitefirepowerConfiguration()
+        public InfinitefirepowerConfiguration()
         {
             Enabled = true;
             ApplyToPlayerWeapons = true;

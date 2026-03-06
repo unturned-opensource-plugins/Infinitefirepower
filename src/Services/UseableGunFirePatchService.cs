@@ -16,7 +16,7 @@ namespace Emqo.infinitefirepower
         private readonly Dictionary<CSteamID, byte[]> _cachedStateByPlayer;
         private readonly WeaponAmmoPolicy _policy;
 
-        public UseableGunFirePatchService(infinitefirepowerConfiguration configuration)
+        public UseableGunFirePatchService(InfinitefirepowerConfiguration configuration)
         {
             _harmony = new Harmony("Emqo.infinitefirepower.useablegun.fire");
             _cachedStateByPlayer = new Dictionary<CSteamID, byte[]>();
@@ -78,7 +78,27 @@ namespace Emqo.infinitefirepower
                 return false;
             }
 
-            return TryApplyFullAmmoState(gun, steamId);
+            PlayerEquipment equipment = gun.player.equipment;
+            if (equipment?.state == null || equipment.state.Length < 11)
+            {
+                return false;
+            }
+
+            byte[] cachedState = null;
+            if (_cachedStateByPlayer.TryGetValue(steamId, out byte[] existingState) && existingState?.Length >= 10)
+            {
+                cachedState = existingState;
+            }
+
+            EnsureMagazineAndAmmo(gun, equipment.state, cachedState);
+
+            if (AmmoField != null)
+            {
+                AmmoField.SetValue(gun, gun.equippedGunAsset.ammoMax);
+            }
+
+            gun.updateState(equipment.state);
+            return true;
         }
 
         private bool TryRestoreAmmoState(UseableGun gun)
@@ -99,17 +119,18 @@ namespace Emqo.infinitefirepower
                 return false;
             }
 
+            equipment.updateState();
+
             byte[] targetState = new byte[equipment.state.Length];
             Buffer.BlockCopy(equipment.state, 0, targetState, 0, equipment.state.Length);
 
-            if (_cachedStateByPlayer.TryGetValue(steamId, out byte[] cachedState) &&
-                cachedState != null &&
-                cachedState.Length == equipment.state.Length)
+            byte[] cachedState = null;
+            if (_cachedStateByPlayer.TryGetValue(steamId, out byte[] existingState) && existingState?.Length >= 10)
             {
-                Buffer.BlockCopy(cachedState, 0, targetState, 0, cachedState.Length);
+                cachedState = existingState;
             }
 
-            EnsureMagazineAndAmmo(gun, targetState);
+            EnsureMagazineAndAmmo(gun, targetState, cachedState);
             Buffer.BlockCopy(targetState, 0, equipment.state, 0, equipment.state.Length);
 
             if (AmmoField != null)
@@ -117,21 +138,22 @@ namespace Emqo.infinitefirepower
                 AmmoField.SetValue(gun, gun.equippedGunAsset.ammoMax);
             }
 
+            gun.updateState(equipment.state);
             equipment.sendUpdateState();
             return true;
         }
 
-        private static void EnsureMagazineAndAmmo(UseableGun gun, byte[] state)
+        private static void EnsureMagazineAndAmmo(UseableGun gun, byte[] state, byte[] cachedState)
         {
             if (state == null || state.Length < 11)
             {
                 return;
             }
 
-            ushort magazineId = 0;
-            if (state.Length >= 10)
+            ushort magazineId = ExtractMagazineId(state);
+            if (magazineId == 0)
             {
-                magazineId = (ushort)(state[8] | (state[9] << 8));
+                magazineId = ExtractMagazineId(cachedState);
             }
 
             if (magazineId == 0)
@@ -143,6 +165,16 @@ namespace Emqo.infinitefirepower
             state[8] = (byte)(magazineId & 0xFF);
             state[9] = (byte)(magazineId >> 8);
             state[10] = gun.equippedGunAsset.ammoMax;
+        }
+
+        private static ushort ExtractMagazineId(byte[] state)
+        {
+            if (state == null || state.Length < 10)
+            {
+                return 0;
+            }
+
+            return (ushort)(state[8] | (state[9] << 8));
         }
 
         private bool ShouldPatch(UseableGun gun, out CSteamID steamId)

@@ -15,12 +15,12 @@ The codebase is organized into three layers.
 
 ### Plugin layer
 
-`Plugin/` owns RocketMod lifecycle.
+`src/Plugin/` owns RocketMod lifecycle.
 It loads configuration, applies asset changes, installs Harmony patches, refreshes equipped weapons, and restores state on unload.
 
 ### Core layer
 
-`Core/` contains small domain and policy types:
+`src/Core/` contains small domain and policy types:
 
 - `GunAssetMetadata`
 - `InfiniteAmmoApplyResult`
@@ -29,7 +29,7 @@ It loads configuration, applies asset changes, installs Harmony patches, refresh
 
 ### Service layer
 
-`Services/` contains runtime behavior:
+`src/Services/` contains runtime behavior:
 
 - `InfiniteAmmoAssetService`: toggles `ItemGunAsset` infinite-ammo behavior.
 - `EquippedWeaponRefreshService`: refreshes held and mounted weapons after plugin load/unload.

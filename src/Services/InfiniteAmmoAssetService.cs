@@ -23,13 +23,13 @@ namespace Emqo.infinitefirepower
             FindNamedProperty(typeof(ItemGunAsset), "assetName");
         private static readonly PropertyInfo IsTurretProperty = FindNamedProperty(typeof(ItemGunAsset), "isTurret");
 
-        private readonly infinitefirepowerConfiguration _configuration;
+        private readonly InfinitefirepowerConfiguration _configuration;
         private readonly Dictionary<ItemGunAsset, bool> _originalStates;
         private readonly WeaponAmmoPolicy _policy;
 
-        public InfiniteAmmoAssetService(infinitefirepowerConfiguration configuration)
+        public InfiniteAmmoAssetService(InfinitefirepowerConfiguration configuration)
         {
-            _configuration = configuration ?? new infinitefirepowerConfiguration();
+            _configuration = configuration ?? new InfinitefirepowerConfiguration();
             _configuration.IncludeIds = _configuration.IncludeIds ?? new List<ushort>();
             _configuration.ExcludeIds = _configuration.ExcludeIds ?? new List<ushort>();
             _originalStates = new Dictionary<ItemGunAsset, bool>();

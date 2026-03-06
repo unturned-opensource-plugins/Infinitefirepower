@@ -9,7 +9,7 @@ namespace Emqo.infinitefirepower
         private readonly HashSet<ushort> _includeIds;
         private readonly HashSet<ushort> _excludeIds;
 
-        public WeaponAmmoPolicy(infinitefirepowerConfiguration configuration)
+        public WeaponAmmoPolicy(InfinitefirepowerConfiguration configuration)
         {
             _applyToPlayerWeapons = configuration.ApplyToPlayerWeapons;
             _applyToVehicleTurrets = configuration.ApplyToVehicleTurrets;
