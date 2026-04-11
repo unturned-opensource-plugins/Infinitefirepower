@@ -150,16 +150,8 @@ namespace Emqo.infinitefirepower
                 return;
             }
 
-            ushort magazineId = (ushort)(equipment.state[8] | (equipment.state[9] << 8));
-            if (magazineId == 0)
-            {
-                ItemMagazineAsset defaultMagazine = gunAsset.SelectDefaultMagazine();
-                magazineId = defaultMagazine?.id ?? gunAsset.GetDefaultMagazineLegacyId();
-            }
-
-            equipment.state[8] = (byte)(magazineId & 0xFF);
-            equipment.state[9] = (byte)(magazineId >> 8);
-            equipment.state[10] = gunAsset.ammoMax;
+            MagazineAmmoState resolvedState = GameAssetMagazineAmmoResolver.Resolve(gunAsset, equipment.state);
+            MagazineAmmoStateResolver.Apply(equipment.state, resolvedState);
         }
 
         private static void SyncCurrentUseable(PlayerEquipment equipment)
@@ -171,7 +163,10 @@ namespace Emqo.infinitefirepower
 
             if (GunAmmoField != null)
             {
-                GunAmmoField.SetValue(gun, gun.equippedGunAsset.ammoMax);
+                byte ammoCapacity = equipment.state.Length >= 11
+                    ? equipment.state[10]
+                    : gun.equippedGunAsset.ammoMax;
+                GunAmmoField.SetValue(gun, ammoCapacity);
             }
 
             gun.updateState(equipment.state);

@@ -90,12 +90,9 @@ namespace Emqo.infinitefirepower
                 cachedState = existingState;
             }
 
-            EnsureMagazineAndAmmo(gun, equipment.state, cachedState);
-
-            if (AmmoField != null)
-            {
-                AmmoField.SetValue(gun, gun.equippedGunAsset.ammoMax);
-            }
+            MagazineAmmoState resolvedState = GameAssetMagazineAmmoResolver.Resolve(gun.equippedGunAsset, equipment.state, cachedState);
+            MagazineAmmoStateResolver.Apply(equipment.state, resolvedState);
+            SetGunAmmo(gun, resolvedState.AmmoCapacity);
 
             gun.updateState(equipment.state);
             return true;
@@ -130,51 +127,24 @@ namespace Emqo.infinitefirepower
                 cachedState = existingState;
             }
 
-            EnsureMagazineAndAmmo(gun, targetState, cachedState);
+            MagazineAmmoState resolvedState = GameAssetMagazineAmmoResolver.Resolve(gun.equippedGunAsset, targetState, cachedState);
+            MagazineAmmoStateResolver.Apply(targetState, resolvedState);
             Buffer.BlockCopy(targetState, 0, equipment.state, 0, equipment.state.Length);
 
-            if (AmmoField != null)
-            {
-                AmmoField.SetValue(gun, gun.equippedGunAsset.ammoMax);
-            }
-
+            SetGunAmmo(gun, resolvedState.AmmoCapacity);
             gun.updateState(equipment.state);
             equipment.sendUpdateState();
             return true;
         }
 
-        private static void EnsureMagazineAndAmmo(UseableGun gun, byte[] state, byte[] cachedState)
+        private static void SetGunAmmo(UseableGun gun, byte ammoCapacity)
         {
-            if (state == null || state.Length < 11)
+            if (AmmoField == null)
             {
                 return;
             }
 
-            ushort magazineId = ExtractMagazineId(state);
-            if (magazineId == 0)
-            {
-                magazineId = ExtractMagazineId(cachedState);
-            }
-
-            if (magazineId == 0)
-            {
-                ItemMagazineAsset defaultMagazine = gun.equippedGunAsset.SelectDefaultMagazine();
-                magazineId = defaultMagazine?.id ?? gun.equippedGunAsset.GetDefaultMagazineLegacyId();
-            }
-
-            state[8] = (byte)(magazineId & 0xFF);
-            state[9] = (byte)(magazineId >> 8);
-            state[10] = gun.equippedGunAsset.ammoMax;
-        }
-
-        private static ushort ExtractMagazineId(byte[] state)
-        {
-            if (state == null || state.Length < 10)
-            {
-                return 0;
-            }
-
-            return (ushort)(state[8] | (state[9] << 8));
+            AmmoField.SetValue(gun, ammoCapacity);
         }
 
         private bool ShouldPatch(UseableGun gun, out CSteamID steamId)
